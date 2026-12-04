@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>TradeGuard | Position Size Calculator &amp; Trading Journal</title>
+	<meta name="description" content="Instant position size calculator + 1-click trading journal built to keep your risk consistent." />
+
+	<!-- Fonts -->
+	<link rel="preconnect" href="https://fonts.googleapis.com" />
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+	<!-- Tailwind CSS (CDN) -->
+	<script src="https://cdn.tailwindcss.com"></script>
+	<script>
+		tailwind.config = {
+			theme: {
+				extend: {
+					fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
+					colors: {
+						ink: { 950: '#07090d', 900: '#0b0e14', 800: '#10141c', 700: '#171c26', 600: '#202634', 500: '#2b3344' },
+						brand: { 400: '#8b93ff', 500: '#6f78ff', 600: '#5861f0' },
+						gain: '#2ebd85',
+						loss: '#f6465d',
+						warn: '#f0b429'
+					}
+				}
+			}
+		};
+	</script>
+
+	<!-- Lucide Icons (CDN) -->
+	<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+
+	<style>
+		body { background: #07090d; font-feature-settings: "tnum" 1, "cv11" 1; }
+		.num { font-variant-numeric: tabular-nums; }
+		.field {
+			width: 100%;
+			background: #0b0e14;
+			border: 1px solid #2b3344;
+			border-radius: 8px;
+			padding: 0.6rem 0.75rem;
+			color: #e6e9f0;
+			font-size: 0.9rem;
+			transition: border-color .15s, box-shadow .15s;
+		}
+		.field::placeholder { color: #566074; }
+		.field:focus { outline: none; border-color: #6f78ff; box-shadow: 0 0 0 3px rgba(111,120,255,.2); }
+		select.field { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238a94a8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.7rem center; padding-right: 2rem; }
+		input[type=number]::-webkit-outer-spin-button,
+		input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+		input[type=number] { -moz-appearance: textfield; }
+		.btn:focus-visible, a:focus-visible, button:focus-visible { outline: 2px solid #8b93ff; outline-offset: 2px; }
+		.scroll-x { overflow-x: auto; }
+		.scroll-x::-webkit-scrollbar { height: 6px; }
+		.scroll-x::-webkit-scrollbar-thumb { background: #2b3344; border-radius: 6px; }
+		@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto !important; } * { transition: none !important; } }
+	</style>
+</head>
+
+<body class="text-slate-200 font-sans antialiased min-h-screen">
+
+	<!-- 1. NAVBAR -->
+	<header class="sticky top-0 z-40 border-b border-ink-600 bg-ink-950/85 backdrop-blur">
+		<nav class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6" aria-label="Main">
+			<a href="#top" class="flex items-center gap-2 text-white font-semibold tracking-tight">
+				<span class="grid h-8 w-8 place-items-center rounded-lg bg-brand-500/15 text-brand-400">
+					<i data-lucide="shield-check" class="h-5 w-5"></i>
+				</span>
+				<span class="text-lg">TradeGuard</span>
+			</a>
+
+			<div class="hidden items-center gap-8 text-sm text-slate-400 md:flex">
+				<a href="#calculator" class="hover:text-white transition-colors">Calculator</a>
+				<a href="#journal" class="hover:text-white transition-colors">Journal</a>
+				<a href="#pricing" class="hover:text-white transition-colors">Pricing</a>
+			</div>
+
+			<div class="flex items-center gap-2">
+				<button id="navUnlockBtn" type="button"
+					class="btn inline-flex items-center gap-2 rounded-lg bg-brand-500 px-3.5 py-2 text-sm font-semibold text-white hover:bg-brand-600 transition-colors">
+					<i data-lucide="lock-open" class="h-4 w-4"></i>
+					Unlock Pro — $29
+				</button>
+				<button id="menuToggle" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobileMenu"
+					class="btn grid h-9 w-9 place-items-center rounded-lg border border-ink-500 text-slate-300 md:hidden">
+					<i data-lucide="menu" class="h-5 w-5"></i>
+				</button>
+			</div>
+		</nav>
+
+		<div id="mobileMenu" class="hidden border-t border-ink-600 md:hidden">
+			<div class="mx-auto flex max-w-6xl flex-col px-4 py-2 text-sm text-slate-300 sm:px-6">
+				<a href="#calculator" class="mobile-link py-2.5">Calculator</a>
+				<a href="#journal" class="mobile-link py-2.5">Journal</a>
+				<a href="#pricing" class="mobile-link py-2.5">Pricing</a>
+			</div>
+		</div>
+	</header>
+
+	<main id="top" class="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
+
+		<!-- 2. HERO -->
+		<section class="pt-12 pb-8 sm:pt-16 sm:pb-10">
+			<h1 class="max-w-3xl text-3xl font-bold leading-tight tracking-tight text-white sm:text-5xl">
+				Stop Guessing Position Size. Protect Every Trade.
+			</h1>
+			<p class="mt-4 max-w-2xl text-base text-slate-400 sm:text-lg">
+				Instant position size calculator + 1-click trading journal built to keep your risk consistent.
+			</p>
+		</section>
+
+		<!-- 3. DISCIPLINE KPI BANNER -->
+		<section id="kpis" aria-label="Discipline KPIs" class="space-y-3">
+			<div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+				<article class="rounded-xl border border-ink-600 bg-ink-800 p-4">
+					<div class="flex items-center justify-between text-sm text-slate-400">
+						<span>Win Rate</span>
+						<i data-lucide="target" class="h-4 w-4 text-slate-500"></i>
+					</div>
+					<p id="kpiWinRate" class="num mt-2 text-2xl font-semibold text-white sm:text-3xl">0%</p>
+				</article>
+
+				<article class="rounded-xl border border-ink-600 bg-ink-800 p-4">
+					<div class="flex items-center justify-between text-sm text-slate-400">
+						<span>Avg. R-Multiple</span>
+						<i data-lucide="scale" class="h-4 w-4 text-slate-500"></i>
+					</div>
+					<p id="kpiAvgR" class="num mt-2 text-2xl font-semibold text-white sm:text-3xl">0.00R</p>
+				</article>
+
+				<article class="rounded-xl border border-ink-600 bg-ink-800 p-4">
+					<div class="flex items-center justify-between text-sm text-slate-400">
+						<span>Net P&amp;L</span>
+						<i data-lucide="wallet" class="h-4 w-4 text-slate-500"></i>
+					</div>
+					<p id="kpiNetPnl" class="num mt-2 text-2xl font-semibold text-white sm:text-3xl">$0.00</p>
+				</article>
+
+				<article class="rounded-xl border border-ink-600 bg-ink-800 p-4">
+					<div class="flex items-center justify-between text-sm text-slate-400">
+						<span>Current Streak</span>
+						<i data-lucide="flame" class="h-4 w-4 text-slate-500"></i>
+					</div>
+					<p id="kpiStreak" class="num mt-2 text-2xl font-semibold text-white sm:text-3xl">0</p>
+				</article>
+			</div>
+
+			<!-- Daily Risk Guardrail -->
+			<div class="rounded-xl border border-ink-600 bg-ink-800 p-4">
+				<div class="flex flex-wrap items-center justify-between gap-2">
+					<div class="flex items-center gap-2 text-sm font-medium text-white">
+						<i data-lucide="octagon-alert" class="h-4 w-4 text-warn"></i>
+						Daily Risk Guardrail
+					</div>
+					<div class="flex items-center gap-3 text-sm">
+						<span id="guardrailText" class="num text-slate-400">$0.00 of $0.00 daily loss used</span>
+						<button id="guardrailSetBtn" type="button"
+							class="btn inline-flex items-center gap-1.5 rounded-md border border-ink-500 px-2.5 py-1 text-xs font-medium text-slate-300 hover:border-brand-500 hover:text-white transition-colors">
+							<i data-lucide="bell-ring" class="h-3.5 w-3.5"></i>
+							Set daily loss limit
+							<span class="rounded bg-brand-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-brand-400">Pro</span>
+						</button>
+					</div>
+				</div>
+				<div class="mt-3 h-2 w-full overflow-hidden rounded-full bg-ink-600" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Daily risk used" id="guardrailTrack">
+					<div id="guardrailBar" class="h-full w-0 rounded-full bg-gain transition-all duration-300"></div>
+				</div>
+			</div>
+		</section>
+
+		<!-- 4. POSITION & RISK CALCULATOR -->
+		<section id="calculator" class="scroll-mt-20 pt-14" aria-labelledby="calcTitle">
+			<div class="mb-5 flex flex-wrap items-end justify-between gap-2">
+				<div>
+					<h2 id="calcTitle" class="text-xl font-semibold text-white sm:text-2xl">Position &amp; Risk Calculator</h2>
+					<p class="mt-1 text-sm text-slate-400">Direction is detected from your entry and stop loss.</p>
+				</div>
+				<span id="directionBadge" class="hidden items-center gap-1.5 rounded-full border border-ink-500 px-3 py-1 text-xs font-semibold text-slate-300"></span>
+			</div>
+
+			<div class="grid gap-4 lg:grid-cols-5">
+				<!-- Inputs -->
+				<div class="rounded-xl border border-ink-600 bg-ink-800 p-5 lg:col-span-3">
+					<div class="grid gap-4 sm:grid-cols-2">
+						<div>
+							<label for="balance" class="mb-1.5 block text-sm text-slate-400">Account Balance ($)</label>
+							<input id="balance" type="number" inputmode="decimal" min="0" step="any" placeholder="10000" class="field num" />
+						</div>
+						<div>
+							<label for="riskPct" class="mb-1.5 block text-sm text-slate-400">Risk per Trade (%)</label>
+							<input id="riskPct" type="number" inputmode="decimal" min="0" step="any" placeholder="1" class="field num" />
+						</div>
+						<div>
+							<label for="entry" class="mb-1.5 block text-sm text-slate-400">Entry Price</label>
+							<input id="entry" type="number" inputmode="decimal" min="0" step="any" placeholder="1.0850" class="field num" />
+						</div>
+						<div>
+							<label for="stopLoss" class="mb-1.5 block text-sm text-slate-400">Stop Loss Price</label>
+							<input id="stopLoss" type="number" inputmode="decimal" min="0" step="any" placeholder="1.0820" class="field num" />
+						</div>
+						<div class="sm:col-span-2">
+							<label for="takeProfit" class="mb-1.5 block text-sm text-slate-400">Take Profit Price (Optional)</label>
+							<input id="takeProfit" type="number" inputmode="decimal" min="0" step="any" placeholder="1.0940" class="field num" />
+						</div>
+					</div>
+
+					<!-- Warning message area -->
+					<div id="calcWarning" role="alert" aria-live="polite"
+						class="mt-4 hidden items-start gap-2 rounded-lg border border-warn/30 bg-warn/10 px-3 py-2.5 text-sm text-warn">
+						<i data-lucide="triangle-alert" class="mt-0.5 h-4 w-4 shrink-0"></i>
+						<span id="calcWarningText"></span>
+					</div>
+
+					<div class="mt-5 flex flex-col gap-2 sm:flex-row">
+						<button id="logTradeBtn" type="button"
+							class="btn inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-600 transition-colors">
+							<i data-lucide="notebook-pen" class="h-4 w-4"></i>
+							Log This Trade
+						</button>
+						<button id="resetBtn" type="button"
+							class="btn inline-flex items-center justify-center gap-2 rounded-lg border border-ink-500 px-4 py-2.5 text-sm font-medium text-slate-300 hover:bg-ink-700 transition-colors">
+							<i data-lucide="rotate-ccw" class="h-4 w-4"></i>
+							Reset
+						</button>
+					</div>
+				</div>
+
+				<!-- Outputs -->
+				<div class="grid grid-cols-2 gap-3 lg:col-span-2">
+					<article class="col-span-2 rounded-xl border border-brand-500/30 bg-brand-500/10 p-5">
+						<p class="text-sm text-slate-300">Recommended Position Size</p>
+						<p id="outSize" class="num mt-2 text-3xl font-bold text-white sm:text-4xl">—</p>
+						<p id="outSizeUnit" class="mt-1 text-xs text-slate-400">units / contracts</p>
+					</article>
+					<article class="rounded-xl border border-ink-600 bg-ink-800 p-4">
+						<p class="text-sm text-slate-400">Max Dollar Risk ($)</p>
+						<p id="outRisk" class="num mt-2 text-xl font-semibold text-loss sm:text-2xl">—</p>
+					</article>
+					<article class="rounded-xl border border-ink-600 bg-ink-800 p-4">
+						<p class="text-sm text-slate-400">Risk-to-Reward (R:R)</p>
+						<p id="outRR" class="num mt-2 text-xl font-semibold text-white sm:text-2xl">—</p>
+					</article>
+					<article class="col-span-2 rounded-xl border border-ink-600 bg-ink-800 p-4">
+						<p class="text-sm text-slate-400">Estimated Reward ($)</p>
+						<p id="outReward" class="num mt-2 text-xl font-semibold text-gain sm:text-2xl">—</p>
+					</article>
+				</div>
+			</div>
+		</section>
+
+		<!-- 5. QUICK TRADE JOURNAL -->
+		<section id="journal" class="scroll-mt-20 pt-14" aria-labelledby="journalTitle">
+			<div class="mb-5">
+				<h2 id="journalTitle" class="text-xl font-semibold text-white sm:text-2xl">Quick Trade Journal</h2>
+				<p class="mt-1 text-sm text-slate-400">
+					<span id="tradeCount" class="num">0 / 30</span> trades logged on the Starter plan.
+				</p>
+			</div>
+
+			<form id="journalForm" class="rounded-xl border border-ink-600 bg-ink-800 p-5" novalidate>
+				<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+					<div>
+						<label for="jAsset" class="mb-1.5 block text-sm text-slate-400">Asset/Pair</label>
+						<input id="jAsset" type="text" placeholder="EUR/USD" maxlength="20" class="field" />
+					</div>
+					<div>
+						<label for="jSetup" class="mb-1.5 block text-sm text-slate-400">Setup Tag</label>
+						<input id="jSetup" type="text" placeholder="Breakout retest" maxlength="40" class="field" />
+					</div>
+					<div>
+						<label for="jEmotion" class="mb-1.5 block text-sm text-slate-400">Emotion</label>
+						<select id="jEmotion" class="field">
+							<option value="Calm">Calm</option>
+							<option value="Confident">Confident</option>
+							<option value="Fearful">Fearful</option>
+							<option value="Greedy">Greedy</option>
+							<option value="FOMO">FOMO</option>
+							<option value="Revenge">Revenge</option>
+							<option value="Bored">Bored</option>
+						</select>
+					</div>
+					<div>
+						<label for="jOutcome" class="mb-1.5 block text-sm text-slate-400">Outcome</label>
+						<select id="jOutcome" class="field">
+							<option value="Win">Win</option>
+							<option value="Loss">Loss</option>
+							<option value="Breakeven">Breakeven</option>
+						</select>
+					</div>
+					<div>
+						<label for="jPnl" class="mb-1.5 block text-sm text-slate-400">Result ($ P&amp;L)</label>
+						<input id="jPnl" type="number" inputmode="decimal" step="any" placeholder="150" class="field num" />
+					</div>
+					<div class="sm:col-span-2 lg:col-span-3">
+						<label for="jNotes" class="mb-1.5 block text-sm text-slate-400">Notes</label>
+						<input id="jNotes" type="text" placeholder="What did you do well? What would you change?" maxlength="200" class="field" />
+					</div>
+				</div>
+
+				<div class="mt-4 flex items-center justify-between gap-3">
+					<p id="journalMsg" class="text-sm text-slate-400" role="status" aria-live="polite"></p>
+					<button id="addTradeBtn" type="submit"
+						class="btn inline-flex items-center gap-2 rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-600 transition-colors">
+						<i data-lucide="plus" class="h-4 w-4"></i>
+						Add Trade
+					</button>
+				</div>
+			</form>
+
+			<!-- History -->
+			<div class="mt-5 rounded-xl border border-ink-600 bg-ink-800">
+				<div class="flex flex-wrap items-center justify-between gap-3 border-b border-ink-600 p-4">
+					<h3 class="text-base font-semibold text-white">Trade History</h3>
+					<div class="flex items-center gap-2">
+						<label for="filterOutcome" class="sr-only">Filter by outcome</label>
+						<select id="filterOutcome" class="field !w-auto !py-1.5 text-sm">
+							<option value="all">All outcomes</option>
+							<option value="Win">Win</option>
+							<option value="Loss">Loss</option>
+							<option value="Breakeven">Breakeven</option>
+						</select>
+						<button id="exportCsvBtn" type="button"
+							class="btn inline-flex items-center gap-2 rounded-lg border border-ink-500 px-3 py-1.5 text-sm font-medium text-slate-300 hover:bg-ink-700 transition-colors">
+							<i data-lucide="download" class="h-4 w-4"></i>
+							Export CSV
+							<span class="rounded bg-brand-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-brand-400">Pro</span>
+						</button>
+					</div>
+				</div>
+
+				<div class="scroll-x">
+					<table class="w-full min-w-[720px] text-left text-sm">
+						<thead class="text-slate-400">
+							<tr class="border-b border-ink-600">
+								<th scope="col" class="px-4 py-3 font-medium">Date</th>
+								<th scope="col" class="px-4 py-3 font-medium">Asset</th>
+								<th scope="col" class="px-4 py-3 font-medium">Setup</th>
+								<th scope="col" class="px-4 py-3 font-medium">Emotion</th>
+								<th scope="col" class="px-4 py-3 font-medium">Outcome</th>
+								<th scope="col" class="px-4 py-3 text-right font-medium">P&amp;L</th>
+								<th scope="col" class="px-4 py-3 font-medium">Notes</th>
+								<th scope="col" class="px-4 py-3"><span class="sr-only">Actions</span></th>
+							</tr>
+						</thead>
+						<tbody id="tradesTableBody" class="divide-y divide-ink-600"></tbody>
+					</table>
+				</div>
+
+				<div id="emptyState" class="px-4 py-12 text-center">
+					<i data-lucide="book-open" class="mx-auto h-8 w-8 text-slate-600"></i>
+					<p class="mt-3 text-sm font-medium text-slate-300">No trades logged yet</p>
+					<p class="mt-1 text-sm text-slate-500">Add your first trade above, or use Log This Trade in the calculator.</p>
+				</div>
+			</div>
+		</section>
+
+		<!-- 6. PRICING -->
+		<section id="pricing" class="scroll-mt-20 pt-14" aria-labelledby="pricingTitle">
+			<div class="mb-6 max-w-2xl">
+				<h2 id="pricingTitle" class="text-xl font-semibold text-white sm:text-2xl">Pricing</h2>
+				<p class="mt-1 text-sm text-slate-400">Start free. Upgrade when you want unlimited history, exports and loss alerts.</p>
+			</div>
+
+			<div class="grid gap-4 md:grid-cols-2">
+				<!-- Starter -->
+				<article class="flex flex-col rounded-xl border border-ink-600 bg-ink-800 p-6">
+					<h3 class="text-lg font-semibold text-white">Starter</h3>
+					<p class="mt-2 flex items-baseline gap-1">
+						<span class="num text-4xl font-bold text-white">$0</span>
+						<span class="text-sm text-slate-400">forever</span>
+					</p>
+					<ul class="mt-5 space-y-3 text-sm text-slate-300">
+						<li class="flex items-start gap-2"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-gain"></i>Position size calculator</li>
+						<li class="flex items-start gap-2"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-gain"></i>Long and short detection</li>
+						<li class="flex items-start gap-2"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-gain"></i>Trade journal, up to 30 trades</li>
+						<li class="flex items-start gap-2"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-gain"></i>Discipline KPIs</li>
+						<li class="flex items-start gap-2 text-slate-500"><i data-lucide="x" class="mt-0.5 h-4 w-4 shrink-0"></i>CSV export</li>
+						<li class="flex items-start gap-2 text-slate-500"><i data-lucide="x" class="mt-0.5 h-4 w-4 shrink-0"></i>Daily Loss Limit alerts</li>
+					</ul>
+					<a href="#calculator"
+						class="btn mt-6 inline-flex items-center justify-center rounded-lg border border-ink-500 px-4 py-2.5 text-sm font-semibold text-slate-200 hover:bg-ink-700 transition-colors">
+						Start Free
+					</a>
+				</article>
+
+				<!-- Pro -->
+				<article class="relative flex flex-col rounded-xl border border-brand-500/60 bg-ink-800 p-6 shadow-[0_0_0_1px_rgba(111,120,255,.15)]">
+					<span class="absolute -top-3 right-5 rounded-full bg-brand-500 px-3 py-1 text-xs font-semibold text-white">Best value: Lifetime</span>
+					<h3 class="text-lg font-semibold text-white">Pro</h3>
+					<p class="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+						<span class="num text-4xl font-bold text-white">$9</span>
+						<span class="text-sm text-slate-400">/mo</span>
+						<span class="text-sm text-slate-500">or</span>
+						<span class="num text-2xl font-bold text-white">$29</span>
+						<span class="text-sm text-slate-400">Lifetime</span>
+					</p>
+					<ul class="mt-5 space-y-3 text-sm text-slate-300">
+						<li class="flex items-start gap-2"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-gain"></i>Everything in Starter</li>
+						<li class="flex items-start gap-2"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-gain"></i>Unlimited trade journal</li>
+						<li class="flex items-start gap-2"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-gain"></i>CSV export</li>
+						<li class="flex items-start gap-2"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-gain"></i>Daily Loss Limit alerts</li>
+						<li class="flex items-start gap-2"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-gain"></i>Priority updates</li>
+					</ul>
+					<button id="pricingProBtn" type="button"
+						class="btn mt-6 inline-flex items-center justify-center gap-2 rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-600 transition-colors">
+						<i data-lucide="lock-open" class="h-4 w-4"></i>
+						Unlock Pro — $29
+					</button>
+				</article>
+			</div>
+		</section>
+	</main>
+
+	<!-- FOOTER -->
+	<footer class="border-t border-ink-600">
+		<div class="mx-auto flex max-w-6xl flex-col items-start justify-between gap-3 px-4 py-6 text-sm text-slate-500 sm:flex-row sm:items-center sm:px-6">
+			<p>&copy; <span id="year">2026</span> TradeGuard. Your data stays in your browser.</p>
+			<p class="max-w-md text-xs">TradeGuard is a calculation and journaling tool, not financial advice. Trading involves risk of loss.</p>
+		</div>
+	</footer>
+
+	<!-- PRO MODAL -->
+	<div id="proModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="proModalTitle">
+		<div id="proModalBackdrop" class="absolute inset-0 bg-black/70 backdrop-blur-sm"></div>
+
+		<div class="relative w-full max-w-md rounded-2xl border border-ink-500 bg-ink-800 p-6 shadow-2xl">
+			<button id="closeModalBtn" type="button" aria-label="Close"
+				class="btn absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-ink-700 hover:text-white transition-colors">
+				<i data-lucide="x" class="h-5 w-5"></i>
+			</button>
+
+			<div class="grid h-11 w-11 place-items-center rounded-xl bg-brand-500/15 text-brand-400">
+				<i data-lucide="shield-check" class="h-6 w-6"></i>
+			</div>
+			<h2 id="proModalTitle" class="mt-4 text-xl font-semibold text-white">Unlock TradeGuard Pro</h2>
+			<p id="proModalReason" class="mt-1.5 text-sm text-slate-400">
+				Get unlimited trades, CSV export and Daily Loss Limit alerts.
+			</p>
+
+			<ul class="mt-4 space-y-2 text-sm text-slate-300">
+				<li class="flex items-center gap-2"><i data-lucide="check" class="h-4 w-4 text-gain"></i>Unlimited trade journal</li>
+				<li class="flex items-center gap-2"><i data-lucide="check" class="h-4 w-4 text-gain"></i>Export your history to CSV</li>
+				<li class="flex items-center gap-2"><i data-lucide="check" class="h-4 w-4 text-gain"></i>Daily Loss Limit alerts</li>
+			</ul>
+
+			<div class="mt-5 grid grid-cols-2 gap-2">
+				<a id="buyLifetimeLink" href="#" target="_blank" rel="noopener"
+					class="btn inline-flex flex-col items-center rounded-lg bg-brand-500 px-3 py-2.5 text-sm font-semibold text-white hover:bg-brand-600 transition-colors">
+					<span>Lifetime</span><span class="num text-xs font-medium text-white/80">$29 one-time</span>
+				</a>
+				<a id="buyMonthlyLink" href="#" target="_blank" rel="noopener"
+					class="btn inline-flex flex-col items-center rounded-lg border border-ink-500 px-3 py-2.5 text-sm font-semibold text-slate-200 hover:bg-ink-700 transition-colors">
+					<span>Monthly</span><span class="num text-xs font-medium text-slate-400">$9 / month</span>
+				</a>
+			</div>
+
+			<div class="mt-6 border-t border-ink-600 pt-5">
+				<label for="licenseKey" class="mb-1.5 block text-sm text-slate-400">Already have a license? Enter your License Key</label>
+				<div class="flex gap-2">
+					<input id="licenseKey" type="text" placeholder="TG-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false" class="field num" />
+					<button id="activateBtn" type="button"
+						class="btn shrink-0 rounded-lg bg-ink-600 px-4 py-2 text-sm font-semibold text-white hover:bg-ink-500 transition-colors">
+						Activate
+					</button>
+				</div>
+				<p id="licenseMsg" class="mt-2 hidden text-sm" role="status" aria-live="polite"></p>
+			</div>
+		</div>
+	</div>
+
+	<script>lucide.createIcons();</script>
+	<script src="app.js"></script>
+</body>
+</html>
