@@ -15,7 +15,7 @@
 
   var GUMROAD_PRODUCT_ID = 'HdAfbYILHQTb9H8a8SV9Zw==';
   var GUMROAD_VERIFY_URL = 'https://tradeguard-verify.rubenpalmargonzalez.workers.dev';
-  var TEST_LICENSE_KEY = 'TG-PRO-2026';
+  var TEST_LICENSE_KEY = '';
 
   /* ---------- Helpers ---------- */
   var $ = function (id) { return document.getElementById(id); };
