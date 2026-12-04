@@ -14,7 +14,7 @@
   var KEY_LIMIT = 'tradeguard_daily_limit';
 
   var GUMROAD_PRODUCT_ID = 'HdAfbYILHQTb9H8a8SV9Zw==';
-  var GUMROAD_VERIFY_URL = 'https://api.gumroad.com/v2/licenses/verify';
+  var GUMROAD_VERIFY_URL = 'https://workers.dev';
   var TEST_LICENSE_KEY = 'TG-PRO-2026';
 
   /* ---------- Helpers ---------- */
@@ -358,7 +358,6 @@
     var outcome = $('jOutcome').value;
     var rawPnl = parseFloat($('jPnl').value);
     var pnl = isFinite(rawPnl) ? rawPnl : 0;
-    // The outcome decides the sign, so a typo can't turn a loss into a gain.
     if (outcome === 'Win') pnl = Math.abs(pnl);
     if (outcome === 'Loss') pnl = -Math.abs(pnl);
 
@@ -498,7 +497,6 @@
     netEl.textContent = fmtSignedMoney(net);
     setColor(netEl, net > 0 ? 'text-gain' : net < 0 ? 'text-loss' : 'text-white');
 
-    // Streak: consecutive wins or losses, newest first. Breakeven ends a streak.
     var streak = 0;
     var type = null;
     for (var i = 0; i < trades.length; i++) {
@@ -563,7 +561,6 @@
      ========================================================= */
   function csvCell(value, isText) {
     var s = String(value == null ? '' : value);
-    // Stop spreadsheet apps from running text that starts like a formula.
     if (isText && /^[=+\-@\t\r]/.test(s)) s = "'" + s;
     return '"' + s.replace(/"/g, '""') + '"';
   }
@@ -710,7 +707,6 @@
         }
       })
       .catch(function () {
-        // Fallback when browser blocks cross-origin requests or device is offline.
         if (key.indexOf(LICENSE_PREFIX) === 0 && key.length > LICENSE_PREFIX.length) {
           unlockProSuccess('Pro activated in offline/fallback mode.');
         } else {
@@ -730,7 +726,6 @@
   });
 
   function applyProState() {
-    // Hide the "Pro" tags on locked buttons.
     Array.prototype.forEach.call(
       document.querySelectorAll('#exportCsvBtn span, #guardrailSetBtn span'),
       function (tag) { tag.classList.toggle('hidden', isPro); }
