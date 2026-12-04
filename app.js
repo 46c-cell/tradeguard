@@ -14,7 +14,8 @@
   var KEY_LIMIT = 'tradeguard_daily_limit';
 
   var GUMROAD_PRODUCT_ID = 'HdAfbYILHQTb9H8a8SV9Zw==';
-  var GUMROAD_VERIFY_URL = 'https://tradeguard-verify.rubenpalmargonzalez.workers.dev';
+  var GUMROAD_MONTHLY_PRODUCT_ID = 'qDurHj1QNuE6NKDhBr7BTA==';
+  var GUMROAD_VERIFY_URL = 'https://workers.dev';
   var TEST_LICENSE_KEY = '';
 
   /* ---------- Helpers ---------- */
@@ -655,19 +656,36 @@
   }
 
   function verifyWithGumroad(key) {
+  var productIds = [GUMROAD_PRODUCT_ID, GUMROAD_MONTHLY_PRODUCT_ID];
+  var index = 0;
+
+  function checkNext() {
     var body = new URLSearchParams();
-    body.append('product_id', GUMROAD_PRODUCT_ID);
+    body.append('product_id', productIds[index]);
     body.append('license_key', key);
+    body.append('increment_uses_count', 'true');
 
     return fetch(GUMROAD_VERIFY_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: body.toString()
-    }).then(function (res) {
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      return res.json();
-    });
+    })
+      .then(function (res) { return res.json(); })
+      .then(function (data) {
+        if (data && data.success) {
+          return data;
+        }
+        index++;
+        if (index < productIds.length) {
+          return checkNext();
+        }
+        return data;
+      });
   }
+
+  return checkNext();
+ }
+
 
   function activateLicense() {
     if (verifyingLicense) return;
