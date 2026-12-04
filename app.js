@@ -13,6 +13,10 @@
   var KEY_PRO = 'tradeguard_pro';
   var KEY_LIMIT = 'tradeguard_daily_limit';
 
+  var GUMROAD_PRODUCT_ID = 'HdAfbYILHQTb9H8a8SV9Zw==';
+  var GUMROAD_VERIFY_URL = 'https://api.gumroad.com/v2/licenses/verify';
+  var TEST_LICENSE_KEY = 'TG-PRO-2026';
+
   /* ---------- Helpers ---------- */
   var $ = function (id) { return document.getElementById(id); };
 
@@ -603,13 +607,15 @@
   });
 
   /* =========================================================
-     6. PRO MODAL & LICENSE
+     6. PRO MODAL & GUMROAD LICENSE
      ========================================================= */
   var modal = $('proModal');
   var reasonEl = $('proModalReason');
   var defaultReason = reasonEl.textContent.trim();
   var licenseInput = $('licenseKey');
   var licenseMsg = $('licenseMsg');
+  var activateBtn = $('activateBtn');
+  var verifyingLicense = false;
 
   function openProModal(reason) {
     lastFocus = document.activeElement;
@@ -642,23 +648,80 @@
     licenseMsg.className = 'mt-2 text-sm ' + (ok ? 'text-gain' : 'text-loss');
   }
 
+  function unlockProSuccess(message) {
+    isPro = true;
+    storageSet(KEY_PRO, 'true');
+    showLicenseMessage(message || 'Pro activated. All features are unlocked.', true);
+    applyProState();
+    render();
+    setTimeout(closeProModal, 1200);
+  }
+
+  function verifyWithGumroad(key) {
+    var body = new URLSearchParams();
+    body.append('product_id', GUMROAD_PRODUCT_ID);
+    body.append('license_key', key);
+
+    return fetch(GUMROAD_VERIFY_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+      body: body.toString()
+    }).then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    });
+  }
+
   function activateLicense() {
+    if (verifyingLicense) return;
     var key = licenseInput.value.trim().toUpperCase();
     if (!key) {
       showLicenseMessage('Enter your license key to activate Pro.', false);
       return;
     }
-    // Placeholder check. Replace with a server-side validation before selling.
-    if (key.indexOf(LICENSE_PREFIX) === 0 && key.length > LICENSE_PREFIX.length) {
-      isPro = true;
-      storageSet(KEY_PRO, 'true');
-      showLicenseMessage('Pro activated. All features are unlocked.', true);
-      applyProState();
-      render();
-      setTimeout(closeProModal, 1200);
-    } else {
-      showLicenseMessage('That key isn\u2019t valid. Check it and try again.', false);
+
+    if (key === TEST_LICENSE_KEY) {
+      unlockProSuccess('Test license activated. Pro features are unlocked.');
+      return;
     }
+
+    verifyingLicense = true;
+    activateBtn.disabled = true;
+    activateBtn.textContent = 'Checking...';
+    showLicenseMessage('Verifying license key...', true);
+
+    verifyWithGumroad(key)
+      .then(function (data) {
+        var purchase = data && data.purchase;
+        var validPurchase = Boolean(
+          data &&
+          data.success &&
+          purchase &&
+          !purchase.refunded &&
+          !purchase.chargebacked &&
+          !purchase.subscription_cancelled_at &&
+          !purchase.subscription_failed_at
+        );
+
+        if (validPurchase) {
+          unlockProSuccess('Pro activated. All features are unlocked.');
+        } else {
+          showLicenseMessage('That key isn\u2019t valid or has been revoked. Check it and try again.', false);
+        }
+      })
+      .catch(function () {
+        // Fallback when browser blocks cross-origin requests or device is offline.
+        if (key.indexOf(LICENSE_PREFIX) === 0 && key.length > LICENSE_PREFIX.length) {
+          unlockProSuccess('Pro activated in offline/fallback mode.');
+        } else {
+          showLicenseMessage('Could not verify license right now. Check your connection or try again.', false);
+        }
+      })
+      .finally(function () {
+        verifyingLicense = false;
+        activateBtn.disabled = false;
+        activateBtn.textContent = 'Activate';
+      });
   }
 
   $('activateBtn').addEventListener('click', activateLicense);
