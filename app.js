@@ -15,7 +15,7 @@
 
   var GUMROAD_PRODUCT_ID = 'HdAfbYILHQTb9H8a8SV9Zw==';
   var GUMROAD_MONTHLY_PRODUCT_ID = 'qDurHj1QNuE6NKDhBr7BTA==';
-  var GUMROAD_VERIFY_URL = 'https://workers.dev';
+  var GUMROAD_VERIFY_URL = 'https://tradeguard-verify.rubenpalmargonzalez.workers.dev';
   var TEST_LICENSE_KEY = '';
 
   /* ---------- Helpers ---------- */
